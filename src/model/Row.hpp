@@ -67,7 +67,7 @@ public:
     }
     void RemoveLastObstacle()
     {
-        obstacles.erase(obstacles.end());
+        obstacles.erase(obstacles.end() - 1);
     }
 
     void Setup(const RowType type, const float speed)
