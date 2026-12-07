@@ -16,4 +16,4 @@ add_executable(Projekt-R ${ProjektR_Sources})
 target_compile_features(Projekt-R PRIVATE cxx_std_17)
 target_link_libraries(Projekt-R PRIVATE SFML::Graphics SFML::Window SFML::System)
 
-add_subdirectory(src/GANM)
+add_subdirectory(src/ganm)

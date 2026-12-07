@@ -1,8 +1,8 @@
 #pragma once
-
 #include "NeuralNetwork.h"
 
-struct Candidate {
+struct Candidate
+{
     NeuralNetwork neuralnetwork;
     double fitness = 0.0;
 };
