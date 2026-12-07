@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <vector>
 #include <memory>
+#include <random>
 
 using std::int32_t;
 using std::uint32_t;
@@ -14,3 +15,4 @@ using std::make_unique;
 using std::to_string;
 using std::cout;
 using std::endl;
+using std::mt19937;

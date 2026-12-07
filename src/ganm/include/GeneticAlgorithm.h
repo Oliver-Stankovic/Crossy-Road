@@ -22,7 +22,7 @@ public:
             throw invalid_argument("tournamentSize must be >= 1");
     }
 
-    Candidate run(const CrossyRoadModel& model, const int maxKoraka)
+    Candidate run(CrossyRoadModel& model, const int maxKoraka)
     {
         initialisePopulation();
         evaluateAll(population, model, maxKoraka);
@@ -69,7 +69,7 @@ private:
     //Evaluira sve jedinke u populaciji na temelju odredene
     //funckije kvalitete
     //--------------------------------------------------
-    void evaluateAll(vector<Candidate>& pop, CrossyRoadModel model, const int maxKoraka) const
+    void evaluateAll(vector<Candidate>& pop, CrossyRoadModel& model, const int maxKoraka) const
     {
         for (Candidate& cand : pop)
         {

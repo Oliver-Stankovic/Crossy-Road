@@ -37,7 +37,7 @@ public:
     // neurone slazemo u slojeve (skriveni i izlazni)
     NeuralNetwork(const NN_Config& config)
     {
-        //inputCount_ = config.architecture.front(); 
+        //inputCount_ = config.architecture.front();
         rng.seed(config.seed);
         uniform_real_distribution initValue(config.lowerInit, config.upperInit);
         for (size_t layer = 1; layer < config.architecture.size(); layer++)
@@ -55,7 +55,7 @@ public:
             }
             layers.push_back(neurons);
         }
-}
+    }
 
     // prolaz unaprijed: izlazi jednog sloja postaju ulazi sljedeceg
     Input forward(const vector<double>& inputs) const

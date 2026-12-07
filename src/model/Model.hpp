@@ -13,12 +13,14 @@ class CrossyRoadModel
     vector<Row> rows;
     int32_t lastRowIndex = 0;
     uint32_t playerScore = 0;
+    unique_ptr<mt19937> randomGen;
+    uint32_t seed;
 
     void AddRow(const RowType type)
     {
-        const float speed = type != RowType::Grass ? lastRowIndex / 20.f + 0.2f + (rand() % 15 / 10.f) : 0.f;
-        rows.emplace_back();
-        rows.back().Setup(type, (rand() % 2 ? 1.f : -1.f) * speed);
+        const float speed = type != RowType::Grass ? lastRowIndex / 20.f + 0.2f + ((*randomGen)() % 15 / 10.f) : 0.f;
+        rows.emplace_back(lastRowIndex + seed);
+        rows.back().Setup(type, ((*randomGen)() % 2 ? 1.f : -1.f) * speed);
         lastRowIndex++;
     }
     void RemoveRow()
@@ -62,7 +64,8 @@ class CrossyRoadModel
         return dist;
     }
 public:
-    CrossyRoadModel()
+    CrossyRoadModel(const uint32_t seed)
+        : seed(seed)
     {
         Reset();
     }
@@ -102,13 +105,14 @@ public:
         playerScore = 0;
         playerPosition.x = MAP_WIDTH / 2;
         playerPosition.y = 0;
+        randomGen = make_unique<mt19937>(seed);
         AddRow(RowType::Grass);
         //Remove random grass tile to prevent it from spawning inside the player
         rows.back().RemoveLastObstacle();
         AddRow(RowType::Grass);
         for (int32_t i = 0; i < GEN_NEXT_ROWS - 1; i++)
         {
-            const RowType type = static_cast<RowType>(rand() % static_cast<int32_t>(RowType::Count));
+            const RowType type = static_cast<RowType>((*randomGen)() % static_cast<int32_t>(RowType::Count));
             AddRow(type);
         }
 
@@ -194,7 +198,7 @@ public:
         if (rowID > KEEP_PREV_ROWS)
             RemoveRow();
         if (rowID >= static_cast<int32_t>(rows.size()) - GEN_NEXT_ROWS)
-            AddRow(static_cast<RowType>(rand() % static_cast<int32_t>(RowType::Count)));
+            AddRow(static_cast<RowType>((*randomGen)() % static_cast<int32_t>(RowType::Count)));
 
         for (Row& n : rows)
             n.Update(deltaTime);

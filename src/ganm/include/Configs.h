@@ -6,7 +6,7 @@ using namespace std;
 
 struct NN_Config
 {
-    vector<size_t> architecture = {32, 6, 5};
+    vector<size_t> architecture = {32, 16, 8, 8, 5};
     uint32_t seed               = 42;
     double lowerInit            = 0.0;
     double upperInit            = 10.0;
@@ -14,8 +14,8 @@ struct NN_Config
 
 struct GA_Config
 {
-    size_t populationSize       = 10;  // individuals per generation
-    size_t generations          = 10;  // how long to evolve
+    size_t populationSize       = 50;  // individuals per generation
+    size_t generations          = 1000;  // how long to evolve
     size_t tournamentSize       = 3;    // selection pressure (bigger = greedier)
     size_t eliteCount           = 2;    // best individuals copied unchanged
     double crossoverRate        = 0.9;  // probability a pair is recombined

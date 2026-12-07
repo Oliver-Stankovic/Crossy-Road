@@ -13,7 +13,7 @@ int main() {
     // postavkeIgre.architecture = {32, 6, 5};
 
     // NeuralNetwork mrezaZaIgru(postavkeIgre);
-    CrossyRoadModel model;
+    CrossyRoadModel model(1234);
 
     GA_Config gaconfig;
     GeneticAlgorithm algoritam(gaconfig);

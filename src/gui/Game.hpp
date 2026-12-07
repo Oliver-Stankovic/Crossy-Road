@@ -8,7 +8,8 @@ class Game
     RenderWindow window;
     View camera;
     View uiView;
-    CrossyRoadModel model;
+    CrossyRoadModel& model;
+    Clock timer;
 
     RectangleShape rectDraw;
     unique_ptr<Text> score;
@@ -18,16 +19,31 @@ class Game
     Texture cars;
     Font font;
     bool playerAlive = true;
+    bool running = true;
+    bool userInput = false;
 
 public:
+    Game(CrossyRoadModel& model)
+        : model(model)
+    {
+
+    }
+
     void onResize(const Vector2u size)
     {
         camera.setSize(Vector2f(size) / 50.f);
         uiView.setCenter(Vector2f(size) / 2.f);
         uiView.setSize(Vector2f(size));
     }
-    void Start()
+
+    Clock& getDeltaClock()
     {
+        return timer;
+    }
+
+    void Start(const bool userInput)
+    {
+        this->userInput = userInput;
         window.create(VideoMode{Vector2u(1280, 720)}, "Crossy Road", State::Windowed, ContextSettings{0, 8});
         window.setVerticalSyncEnabled(true);
         onResize(window.getSize());
@@ -42,16 +58,16 @@ public:
         resetText = make_unique<Text>(font, "Press R to restart", 30);
         bitmap.setRepeated(true);
         camera.setCenter(Vector2f(MAP_WIDTH / 2.f, 0));
-
-        Update();
     }
+
     void UpdateCamera(const Time delta)
     {
         const float dir = model.getPlayerPosition().y - camera.getCenter().y - 5.f;
         if (std::abs(dir) < 0.001f)
             return;
-        camera.move(Vector2f(0, dir * delta.asSeconds() * 2.f));
+        camera.move(Vector2f(0, dir * delta.asSeconds() * 5.f));
     }
+
     void RenderBackground()
     {
         rectDraw.setFillColor(Color::White);
@@ -77,6 +93,7 @@ public:
             window.draw(rectDraw, StencilMode(StencilComparison::Always, StencilUpdateOperation::Increment, 0x00, 0xFF));
         }
     }
+
     void RenderForeground(const bool shadow)
     {
         for (int32_t i = 0; i < model.getRowCount(); i++)
@@ -144,21 +161,24 @@ public:
             window.draw(rectDraw);
         }
     }
-    void Update()
+
+    bool isRunning() const
     {
-        Clock timer;
-        Time delta;
-        while (window.isOpen())
+        return running;
+    }
+
+    void Update(const Time delta)
+    {
+        Input input = Input::None;
+        while (const std::optional<Event> n = window.pollEvent())
         {
-            delta = timer.restart();
-            Input input = Input::None;
-            while (const std::optional<Event> n = window.pollEvent())
+            if (n->is<Event::Closed>())
+                window.close();
+            else if (const auto m = n->getIf<Event::Resized>())
+                onResize(m->size);
+            else if (const auto m = n->getIf<Event::KeyPressed>())
             {
-                if (n->is<Event::Closed>())
-                    window.close();
-                else if (const auto m = n->getIf<Event::Resized>())
-                    onResize(m->size);
-                else if (const auto m = n->getIf<Event::KeyPressed>())
+                if (userInput)
                 {
                     switch (m->code)
                     {
@@ -186,54 +206,62 @@ public:
                     }
                 }
             }
+        }
+        if (!window.isOpen())
+        {
+            running = false;
+            return;
+        }
+        if (userInput)
+        {
             if (!model.isPlayerAlive())
                 input = Input::None;
             model.Update(delta.asSeconds(), input);
-            UpdateCamera(delta);
-
-            window.clear();
-            window.clearStencil(0x00);
-            window.setView(camera);
-            RenderBackground();
-            RenderForeground(true);
-            RenderForeground(false);
-            // Render raycasts
-            /*if (model.isPlayerAlive())
-            {
-                vector<float> rays = model.castRays(32);
-                const float angle = 2 * 3.141592f / rays.size();
-                for (int32_t i = 0; i < rays.size(); i++)
-                {
-                    const Vector2f dir = Vector2f(std::cos(angle * i), -std::sin(angle * i)) * rays.at(i);
-                    array<Vertex, 2> line = {Vertex{model.getPlayerPosition() + Vector2f(0.5f, 0.5f)}, {model.getPlayerPosition() + Vector2f(0.5f, 0.5f) + dir}};
-                    window.draw(line.data(), line.size(), PrimitiveType::Lines);
-                }
-            }*/
-
-            window.setView(uiView);
-            score->setPosition(Vector2f());
-            score->setOrigin(Vector2f(0, 0));
-            score->setString("Score: " + to_string(model.getPlayerScore()));
-            window.draw(*score);
-            if (!model.isPlayerAlive())
-            {
-                rectDraw.setTexture(nullptr);
-                rectDraw.setPosition(Vector2f(0.f, 0.f));
-                rectDraw.setSize(uiView.getSize());
-                rectDraw.setFillColor(Color(0, 0, 0, 128));
-                window.draw(rectDraw);
-
-                gameOver->setPosition(Vector2f(uiView.getSize().x / 2.f, uiView.getSize().y / 10.f * 4.f ));
-                gameOver->setOrigin(Vector2f(gameOver->getLocalBounds().size / 2.f));
-                window.draw(*gameOver);
-                score->setPosition(uiView.getSize() / 2.f);
-                score->setOrigin(Vector2f(score->getLocalBounds().size / 2.f));
-                window.draw(*score);
-                resetText->setPosition(Vector2f(uiView.getSize().x / 2.f, uiView.getSize().y / 10.f * 6.f ));
-                resetText->setOrigin(Vector2f(resetText->getLocalBounds().size / 2.f));
-                window.draw(*resetText);
-            }
-            window.display();
         }
+        UpdateCamera(delta);
+
+        window.clear();
+        window.clearStencil(0x00);
+        window.setView(camera);
+        RenderBackground();
+        RenderForeground(true);
+        RenderForeground(false);
+        // Render raycasts
+        if (model.isPlayerAlive())
+        {
+            vector<float> rays = model.castRays(32);
+            const float angle = 2 * 3.141592f / rays.size();
+            for (int32_t i = 0; i < rays.size(); i++)
+            {
+                const Vector2f dir = Vector2f(std::cos(angle * i), -std::sin(angle * i)) * rays.at(i);
+                array<Vertex, 2> line = {Vertex{model.getPlayerPosition() + Vector2f(0.5f, 0.5f)}, {model.getPlayerPosition() + Vector2f(0.5f, 0.5f) + dir}};
+                window.draw(line.data(), line.size(), PrimitiveType::Lines);
+            }
+        }
+
+        window.setView(uiView);
+        score->setPosition(Vector2f());
+        score->setOrigin(Vector2f(0, 0));
+        score->setString("Score: " + to_string(model.getPlayerScore()));
+        window.draw(*score);
+        if (!model.isPlayerAlive())
+        {
+            rectDraw.setTexture(nullptr);
+            rectDraw.setPosition(Vector2f(0.f, 0.f));
+            rectDraw.setSize(uiView.getSize());
+            rectDraw.setFillColor(Color(0, 0, 0, 128));
+            window.draw(rectDraw);
+
+            gameOver->setPosition(Vector2f(uiView.getSize().x / 2.f, uiView.getSize().y / 10.f * 4.f ));
+            gameOver->setOrigin(Vector2f(gameOver->getLocalBounds().size / 2.f));
+            window.draw(*gameOver);
+            score->setPosition(uiView.getSize() / 2.f);
+            score->setOrigin(Vector2f(score->getLocalBounds().size / 2.f));
+            window.draw(*score);
+            resetText->setPosition(Vector2f(uiView.getSize().x / 2.f, uiView.getSize().y / 10.f * 6.f ));
+            resetText->setOrigin(Vector2f(resetText->getLocalBounds().size / 2.f));
+            window.draw(*resetText);
+        }
+        window.display();
     }
 };

@@ -14,6 +14,7 @@ class Row
 {
     RowType type = RowType::Grass;
     float speed = 0;
+    unique_ptr<mt19937> randomGen;
 
     vector<Obstacle> obstacles;
 
@@ -26,7 +27,7 @@ class Row
             randomSize = 1;
             break;
         case RowType::Road:
-            randomSize = static_cast<float>(rand()) / RAND_MAX;
+            randomSize = static_cast<float>((*randomGen)()) / mt19937::max();
             if (randomSize < 0.6f)
                 randomSize = 1;
             else if (randomSize < 0.8f)
@@ -35,7 +36,7 @@ class Row
                 randomSize = 3;
             break;
         case RowType::River:
-            randomSize = static_cast<float>(rand()) / RAND_MAX * (LOG_SIZE_MAX - LOG_SIZE_MIN) + LOG_SIZE_MIN;
+            randomSize = static_cast<float>((*randomGen)()) / mt19937::max() * (LOG_SIZE_MAX - LOG_SIZE_MIN) + LOG_SIZE_MIN;
             break;
         default:
             break;
@@ -49,6 +50,10 @@ class Row
     }
 
 public:
+    Row(const uint32_t seed)
+    {
+        randomGen = make_unique<mt19937>(seed);
+    }
     RowType getType() const
     {
         return type;
@@ -86,8 +91,14 @@ public:
             obstacles.back().sizeX = 1;
 
             obstacles.emplace_back(); // One random
-            obstacles.back().positionX = rand() % (MAP_WIDTH - 2) + 1;
+            obstacles.back().positionX = (*randomGen)() % (MAP_WIDTH - 2) + 1;
             obstacles.back().sizeX = 1;
+        }
+        else
+        {
+            //Make some time pass for obstacles to spawn
+            for (int32_t i = 0; i < 100; i++)
+                Update(0.1f);
         }
     }
 
