@@ -14,13 +14,17 @@ class CrossyRoadModel
     int32_t lastRowIndex = 0;
     uint32_t playerScore = 0;
     unique_ptr<mt19937> randomGen;
+    float timePassed = 0.f;
     uint32_t seed;
 
     void AddRow(const RowType type)
     {
         const float speed = type != RowType::Grass ? lastRowIndex / 20.f + 0.2f + ((*randomGen)() % 15 / 10.f) : 0.f;
+        float speedDir = ((*randomGen)() % 2 ? 1.f : -1.f) * speed;
+        if (type != RowType::Grass && rows.back().getType() != RowType::Grass && speedDir / rows.back().getSpeed() > 0.95f && speedDir / rows.back().getSpeed() < 1.05f)
+            speedDir = -speedDir;
         rows.emplace_back(lastRowIndex + seed);
-        rows.back().Setup(type, ((*randomGen)() % 2 ? 1.f : -1.f) * speed);
+        rows.back().Setup(type, speedDir);
         lastRowIndex++;
     }
     void RemoveRow()
@@ -67,7 +71,7 @@ public:
     CrossyRoadModel(const uint32_t seed)
         : seed(seed)
     {
-        Reset();
+        Reset(seed);
     }
     bool isPlayerAlive() const
     {
@@ -97,11 +101,17 @@ public:
     {
         return static_cast<int32_t>(rows.size()) - (playerPosition.y + lastRowIndex);
     }
-    void Reset()
+    uint32_t getSeed() const
     {
+        return seed;
+    }
+    void Reset(const uint32_t seed)
+    {
+        this->seed = seed;
         playerAlive = true;
         rows.clear();
         lastRowIndex = 0;
+        timePassed = 0;
         playerScore = 0;
         playerPosition.x = MAP_WIDTH / 2;
         playerPosition.y = 0;
@@ -148,6 +158,7 @@ public:
     }
     void Update(const float deltaTime, const Input action)
     {
+        timePassed += deltaTime;
         Vector2f playerMove;
         switch (action)
         {
@@ -204,5 +215,9 @@ public:
             n.Update(deltaTime);
     }
 
+    float getTimePassed() const
+    {
+        return timePassed;
+    }
 };
 

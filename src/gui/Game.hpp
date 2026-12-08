@@ -197,7 +197,7 @@ public:
                     case Keyboard::Key::R:
                         if (!model.isPlayerAlive())
                         {
-                            model.Reset();
+                            model.Reset(model.getSeed());
                             camera.setCenter(Vector2f(MAP_WIDTH / 2.f, 0));
                         }
                         break;

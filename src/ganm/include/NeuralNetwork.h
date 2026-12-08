@@ -84,7 +84,7 @@ public:
     }
 
     // lista svih tezina i biasa
-    const vector<vector<Neuron>>& getLayers() const
+    const vector<vector<Neuron>>& getLayers()
     {
         return layers;
     }

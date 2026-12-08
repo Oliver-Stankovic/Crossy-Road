@@ -3,6 +3,6 @@
 
 struct Candidate
 {
-    NeuralNetwork neuralnetwork;
+    NeuralNetwork neuralNetwork;
     double fitness = 0.0;
 };

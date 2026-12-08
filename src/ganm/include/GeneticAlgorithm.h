@@ -2,9 +2,12 @@
 #include <iostream>
 #include <random>
 #include <algorithm>
+#include <thread>
 
 #include "Configs.h"
 #include "Candidate.h"
+#include <SFML/System/Clock.hpp>
+#include <SFML/System/Time.hpp>
 #include "../../model/Input.hpp"
 #include "../../model/Model.hpp"
 
@@ -22,21 +25,20 @@ public:
             throw invalid_argument("tournamentSize must be >= 1");
     }
 
-    Candidate run(CrossyRoadModel& model, const int maxKoraka)
+    Candidate run(const uint32_t seed, const int maxKoraka)
     {
         initialisePopulation();
-        evaluateAll(population, model, maxKoraka);
-        sortByFitness(population);
-        //best_ = population_.front();
 
-        for (size_t gen = 1; gen <= config.generations; gen++)
+        for (size_t gen = 0; gen <= config.generations; gen++)
         {
-            population = nextGeneration();
-            evaluateAll(population, model, maxKoraka);
+            if (gen > 0)
+                population = nextGeneration();
+            Clock cl;
+            evaluateAll(population, maxKoraka, seed);
+            cout << "evaluateAll() " << cl.restart().asSeconds() << endl;
             sortByFitness(population);
-            // if (population_.front().fitness > best_.value().fitness)
-            //     best_ = population_.front();  
-            
+            cout << "sortByFitness() " << cl.restart().asSeconds() << endl;
+
             if (gen % config.reportEvery == 0) //Report every reportEvery generations
             {
                 cout << "Best candidate fitness for generation " << gen << " :" << population.front().fitness << endl;
@@ -65,30 +67,41 @@ private:
         }
     }
 
-    //--------------------------------------------------
-    //Evaluira sve jedinke u populaciji na temelju odredene
-    //funckije kvalitete
-    //--------------------------------------------------
-    void evaluateAll(vector<Candidate>& pop, CrossyRoadModel& model, const int maxKoraka) const
+    static void evaluateRange(Candidate* first, const uint32_t count, const int maxKoraka, const uint32_t seed)
     {
-        for (Candidate& cand : pop)
+        for (uint32_t i = 0; i < count; i++)
         {
-            model.Reset(); //zelim da ovako radi
+            CrossyRoadModel model(seed); //zelim da ovako radi
             int korak = 0;
-            while (model.isPlayerAlive() && korak < maxKoraka)
+            while (model.isPlayerAlive() && korak < maxKoraka + model.getPlayerScore() * 10)
             {
                 vector<float> zrake = model.castRays(32);
                 vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
-                Input potez = cand.neuralnetwork.forward(ulazi); 
+                Input potez = first[i].neuralNetwork.forward(ulazi);
 
                 model.Update(0.016f, potez);
                 korak++;
             }
             // if (korak == maxKoraka) cand.fitness = 0; //pretpostavljam da se samo nije micao cijelo vrijeme
-            // else 
-            cand.fitness = model.getPlayerScore();
+            // else
+            first[i].fitness = model.getPlayerScore() - model.getTimePassed() * 0.5f;
         }
-}
+    }
+
+    //--------------------------------------------------
+    //Evaluira sve jedinke u populaciji na temelju odredene
+    //funckije kvalitete
+    //--------------------------------------------------
+    void evaluateAll(vector<Candidate>& pop, const int maxKoraka, const uint32_t seed) const
+    {
+        vector<unique_ptr<std::thread>> thr;
+        thr.resize(10);
+        const uint32_t todo = pop.size() / thr.size();
+        for (uint32_t i = 0; i < thr.size(); i++)
+            thr.at(i) = make_unique<std::thread>(evaluateRange, &pop.at(i * todo), todo, maxKoraka, seed);
+        for (uint32_t i = 0; i < thr.size(); i++)
+            thr.at(i)->join();
+    }
 
     static void sortByFitness(vector<Candidate>& pop)
     {
@@ -168,6 +181,7 @@ private:
     // Precondition: population_ is sorted best-first (so elites are at front).
     vector<Candidate> nextGeneration()
     {
+        Clock cl;
         vector<Candidate> next;
         next.reserve(config.populationSize);
 
@@ -179,17 +193,19 @@ private:
         uniform_real_distribution coin(0.0, 1.0);
         while (next.size() < config.populationSize)
         {
-            const Candidate& p1 = tournamentSelect();
-            const Candidate& p2 = tournamentSelect();
-
-            Candidate child {NN_Config()};
+            next.emplace_back(NN_Config());
             // With probability crossoverRate recombine; otherwise clone parent 1.
-            child.neuralnetwork = (coin(rng) < config.crossoverRate)
-                              ? crossover(p1.neuralnetwork, p2.neuralnetwork)
-                              : p1.neuralnetwork;
-            mutate(child.neuralnetwork);
-            next.push_back(move(child));
+            if (coin(rng) < config.crossoverRate)
+            {
+                const Candidate& p1 = tournamentSelect();
+                const Candidate& p2 = tournamentSelect();
+                next.back().neuralNetwork = crossover(p1.neuralNetwork, p2.neuralNetwork);
+            }
+            else
+                next.back().neuralNetwork = tournamentSelect().neuralNetwork;
+            mutate(next.back().neuralNetwork);
         }
+        cout << "nextGeneration() " << cl.getElapsedTime().asSeconds() << endl;
         return next;
     }
 
