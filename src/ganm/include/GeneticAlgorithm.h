@@ -171,12 +171,10 @@ private:
         return child;
     }
 
-    void mutateOne(double& weight, const double checkVal)
+    void mutateOne(double& weight, bernoulli_distribution& shouldMutate, normal_distribution<double>& noise)
     {
-        if (checkVal > (1 - config.mutationRate))
-            weight += weight * config.mutationSigma;
-        else if (checkVal < config.mutationRate)
-            weight -= weight * config.mutationSigma;
+        if (shouldMutate(rng))
+            weight += noise(rng);
     }
 
     //---------------------------------------------
@@ -186,13 +184,16 @@ private:
     //---------------------------------------------
     void mutate(NeuralNetwork& network, uniform_real_distribution<double>& mut)
     {
+        bernoulli_distribution shouldMutate(config.mutationRate);
+        normal_distribution<double> noise(0.0, config.mutationSigma);
+
         for (auto& layer : network.getLayers())
         {
             for (Neuron& neuron : layer)
             {
                 for (double& weight : neuron.weights)
-                    mutateOne(weight, mut(rng));
-                mutateOne(neuron.bias, mut(rng));
+                    mutateOne(weight, shouldMutate, noise);
+                mutateOne(neuron.bias, shouldMutate, noise);
             }
         }
     }

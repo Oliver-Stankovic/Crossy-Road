@@ -6,10 +6,10 @@ using namespace std;
 
 struct NN_Config
 {
-    vector<size_t> architecture = {24, 5};
+    vector<size_t> architecture = {24, 32, 5};
     uint32_t seed               = 42;
     double lowerInit            = 0.0;
-    double upperInit            = 10.0;
+    double upperInit            = 1.0;
 };
 
 struct GA_Config
@@ -18,12 +18,12 @@ struct GA_Config
     size_t generations          = 999999;   // how long to evolve
     size_t tournamentSize       = 40;    // selection pressure (bigger = greedier)
     size_t eliteCount           = 60;    // best individuals copied unchanged
-    double crossoverRate        = 0.95;  // probability a pair is recombined
+    double crossoverRate        = 0.9;  // probability a pair is recombined
     double mutationRate         = 0.1;  // probability PER GENE of mutating
-    double mutationSigma        = 0.02; // mutation step as a percentage of current value
-    uint32_t seed               = 400;   // RNG seed (reproducibility)
+    double mutationSigma        = 0.2; // mutation step as a percentage of current value
+    uint32_t seed               = 42;   // RNG seed (reproducibility)
     size_t reportEvery          = 1;   // print stats every N generations
-    vector<uint32_t> levelSeeds = {1, 2, 3, 4, 5};
+    vector<uint32_t> levelSeeds = {1, 2, 3, 4, 5, 6, 7};
     
     //
     // vector<vector<double>> input = {

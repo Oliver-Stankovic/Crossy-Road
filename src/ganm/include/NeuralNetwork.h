@@ -37,7 +37,7 @@ public:
     // neurone slazemo u slojeve (skriveni i izlazni)
     NeuralNetwork(const NN_Config& config, mt19937& rng)
     {
-        rng.seed(config.seed);
+        // rng.seed(config.seed);
         uniform_real_distribution initValue(config.lowerInit, config.upperInit);
         for (size_t layer = 1; layer < config.architecture.size(); layer++)
         {
@@ -47,7 +47,7 @@ public:
                 Neuron neuron;
                 for (size_t i = 0; i < config.architecture[layer - 1]; i++)
                     neuron.weights.push_back(initValue(rng));
-                neuron.bias = initValue(rng); //pocetni bias nije 0.0
+                neuron.bias = 0;
                 neuron.activation = ReLU;
 
                 neurons.emplace_back(neuron);
@@ -75,11 +75,7 @@ public:
     // ukupan broj parametara
     size_t parameterCount() const
     {
-        static uint32_t parameterCount = 0;
-        if (parameterCount != 0)
-            return parameterCount;
-
-        parameterCount = 0;
+        uint32_t parameterCount = 0;
         for (const auto& layer : layers)
         {
             for (const Neuron& neuron : layer)

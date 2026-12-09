@@ -37,7 +37,7 @@ class CrossyRoadModel
         float dist = 0;
         while (dist < 10)
         {
-            dist += 0.05f;
+            dist += 0.1f;
             const Vector2f currentPos = pos + dir * dist;
 
             const float rowID = static_cast<int32_t>(rows.size()) - (-currentPos.y + lastRowIndex);
@@ -66,7 +66,7 @@ class CrossyRoadModel
             if (row.getType() == RowType::River && !anyCollides)
                 return dist;
         }
-        return dist;
+        return dist / 10.f;
     }
 public:
     CrossyRoadModel(const uint32_t seed)
