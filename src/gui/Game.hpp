@@ -45,7 +45,8 @@ public:
     {
         this->userInput = userInput;
         window.create(VideoMode{Vector2u(1280, 720)}, "Crossy Road", State::Windowed, ContextSettings{0, 8});
-        window.setVerticalSyncEnabled(true);
+        // window.setVerticalSyncEnabled(true);
+        window.setFramerateLimit(20);
         onResize(window.getSize());
         if (!bitmap.loadFromFile("bitmap.png"))
             return;
@@ -229,7 +230,7 @@ public:
         // Render raycasts
         if (model.isPlayerAlive())
         {
-            vector<float> rays = model.castRays(32);
+            vector<float> rays = model.castRays(24);
             const float angle = 2 * 3.141592f / rays.size();
             for (int32_t i = 0; i < rays.size(); i++)
             {

@@ -35,9 +35,8 @@ class NeuralNetwork
 {
 public:
     // neurone slazemo u slojeve (skriveni i izlazni)
-    NeuralNetwork(const NN_Config& config)
+    NeuralNetwork(const NN_Config& config, mt19937& rng)
     {
-        //inputCount_ = config.architecture.front();
         rng.seed(config.seed);
         uniform_real_distribution initValue(config.lowerInit, config.upperInit);
         for (size_t layer = 1; layer < config.architecture.size(); layer++)
@@ -51,11 +50,13 @@ public:
                 neuron.bias = initValue(rng); //pocetni bias nije 0.0
                 neuron.activation = ReLU;
 
-                neurons.push_back(neuron);
+                neurons.emplace_back(neuron);
             }
-            layers.push_back(neurons);
+            layers.emplace_back(neurons);
         }
     }
+
+    NeuralNetwork() = default;
 
     // prolaz unaprijed: izlazi jednog sloja postaju ulazi sljedeceg
     Input forward(const vector<double>& inputs) const
@@ -74,17 +75,26 @@ public:
     // ukupan broj parametara
     size_t parameterCount() const
     {
-        size_t count = 0;
+        static uint32_t parameterCount = 0;
+        if (parameterCount != 0)
+            return parameterCount;
+
+        parameterCount = 0;
         for (const auto& layer : layers)
         {
             for (const Neuron& neuron : layer)
-                count += neuron.weights.size() + 1;
+                parameterCount += neuron.weights.size() + 1;
         }
-        return count;
+        return parameterCount;
     }
 
     // lista svih tezina i biasa
-    const vector<vector<Neuron>>& getLayers()
+    vector<vector<Neuron>>& getLayers()
+    {
+        return layers;
+    }
+
+    const vector<vector<Neuron>>& getLayersConst() const
     {
         return layers;
     }
@@ -143,7 +153,6 @@ public:
 
 private:
     vector<vector<Neuron>> layers;
-    mt19937 rng;
 
     //-------------------------------------
     //Odabir najvece vrijednosti medu 5 izlazna

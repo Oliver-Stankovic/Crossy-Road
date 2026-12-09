@@ -15,6 +15,7 @@ class CrossyRoadModel
     uint32_t playerScore = 0;
     unique_ptr<mt19937> randomGen;
     float timePassed = 0.f;
+    uint32_t totalMoves = 0;
     uint32_t seed;
 
     void AddRow(const RowType type)
@@ -36,7 +37,7 @@ class CrossyRoadModel
         float dist = 0;
         while (dist < 10)
         {
-            dist += 0.1f;
+            dist += 0.05f;
             const Vector2f currentPos = pos + dir * dist;
 
             const float rowID = static_cast<int32_t>(rows.size()) - (-currentPos.y + lastRowIndex);
@@ -113,6 +114,7 @@ public:
         lastRowIndex = 0;
         timePassed = 0;
         playerScore = 0;
+        totalMoves = 0;
         playerPosition.x = MAP_WIDTH / 2;
         playerPosition.y = 0;
         randomGen = make_unique<mt19937>(seed);
@@ -137,9 +139,9 @@ public:
         for (int32_t i = 0; i < playerRow.getObstacleCount(); i++)
         {
             const Obstacle& obstacle = playerRow.getObstacle(i);
-            if (!testWhole && playerPosition.x + 0.8f > obstacle.positionX && playerPosition.x + 0.2f <= obstacle.positionX + obstacle.sizeX)
+            if (!testWhole && playerPosition.x + 0.9f > obstacle.positionX && playerPosition.x + 0.1f <= obstacle.positionX + obstacle.sizeX)
                 return true;
-            if (testWhole && playerPosition.x + 0.4f > obstacle.positionX && playerPosition.x + 0.6f <= obstacle.positionX + obstacle.sizeX)
+            if (testWhole && playerPosition.x + 0.2f > obstacle.positionX && playerPosition.x + 0.8f <= obstacle.positionX + obstacle.sizeX)
                 return true;
         }
         return false;
@@ -180,6 +182,8 @@ public:
         default:
             break;
         }
+        if (action != Input::None)
+            totalMoves++;
         playerPosition += playerMove;
         if (std::abs(playerPosition.y) > playerScore)
             playerScore = std::abs(playerPosition.y);
@@ -218,6 +222,11 @@ public:
     float getTimePassed() const
     {
         return timePassed;
+    }
+
+    uint32_t getTotalMoves() const
+    {
+        return totalMoves;
     }
 };
 
