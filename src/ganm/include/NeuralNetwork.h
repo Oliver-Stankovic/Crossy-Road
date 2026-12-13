@@ -47,7 +47,7 @@ public:
                 Neuron neuron;
                 for (size_t i = 0; i < config.architecture[layer - 1]; i++)
                     neuron.weights.push_back(initValue(rng));
-                neuron.bias = 0;
+                neuron.bias = initValue(rng); //pocetni bias NIJE 0
                 neuron.activation = ReLU;
 
                 neurons.emplace_back(neuron);

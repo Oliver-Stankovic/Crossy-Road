@@ -11,7 +11,7 @@
 #include <SFML/System/Time.hpp>
 #include "../../model/Input.hpp"
 #include "../../model/Model.hpp"
-#include "SFML/Window/Keyboard.hpp"
+//#include "SFML/Window/Keyboard.hpp"
 
 volatile std::sig_atomic_t finish = 0;
 
@@ -61,7 +61,7 @@ public:
 
 private:
 
-    // NOVO - stvaranje populacije san zaminila sa funkcijon koja svakoj mrezi daje seed
+    // NOVO - stvaranje populacije sam zamijenila sa funkcijom koja svakoj mrezi daje seed
     void initialisePopulation()
     {
         population.clear();
@@ -74,6 +74,10 @@ private:
         }
     }
 
+    //--------------------------------------------------
+    //Sve jedinke u dretvi odigraju igru za svaki seed u seeds.
+    //Za svaku jedinku se racuna fitness kao medijan score-a na svim seed-ovima
+    //--------------------------------------------------
     static void evaluateRange(Candidate* first, const uint32_t count, const int maxKoraka, const vector<uint32_t>& seeds)
     {
         for (uint32_t i = 0; i < count; i++)
@@ -100,8 +104,7 @@ private:
     }
 
     //--------------------------------------------------
-    //Evaluira sve jedinke u populaciji na temelju odredene
-    //funckije kvalitete
+    //Raspodjeluje populaciju na dretve i poziva evaluateRange za svaku dretvu
     //--------------------------------------------------
     static void evaluateAll(vector<Candidate>& pop, const int maxKoraka, const vector<uint32_t>& seeds)
     {
@@ -145,16 +148,16 @@ private:
     {
         NeuralNetwork child{NN_Config(), rngNN};
 
-        child.getLayers().resize(a.getLayersConst().size());
+        child.getLayers().resize(a.getLayersConst().size()); //postavi broj slojeva
         for (uint32_t i = 0; i < a.getLayersConst().size(); i++)
         {
-            child.getLayers().at(i).resize(a.getLayersConst().at(i).size());
+            child.getLayers().at(i).resize(a.getLayersConst().at(i).size()); //postavi broj neurona u sloju
             for (uint32_t j = 0; j < a.getLayersConst().at(i).size(); j++)
             {
                 const Neuron& neuronA = a.getLayersConst().at(i).at(j);
                 const Neuron& neuronB = b.getLayersConst().at(i).at(j);
 
-                child.getLayers().at(i).at(j).weights.resize(neuronA.weights.size());
+                child.getLayers().at(i).at(j).weights.resize(neuronA.weights.size()); //postavi broj tezina u neuronu
                 for (uint32_t k = 0; k < neuronA.weights.size(); k++)
                 {
                     if (coin(rng) == 0)
@@ -171,6 +174,9 @@ private:
         return child;
     }
 
+    //---------------------------------------------
+    //Mutira parametar za normalnu distribuciju sa srednjom vrijednosti 0 i standardnom devijacijom sigma
+    //---------------------------------------------
     void mutateOne(double& weight, bernoulli_distribution& shouldMutate, normal_distribution<double>& noise)
     {
         if (shouldMutate(rng))
@@ -178,9 +184,7 @@ private:
     }
 
     //---------------------------------------------
-    //Promijeni vrijednost parametra za postotak tezine (za sad),
-    //prema gore ako je checkval > (1 - vjerojatnosti mutacije) te 
-    //prema dolje ako je checkval < vjerojatnosti mutacije
+    //Mutira sve parametre mreze
     //---------------------------------------------
     void mutate(NeuralNetwork& network, uniform_real_distribution<double>& mut)
     {
@@ -198,19 +202,20 @@ private:
         }
     }
 
-    // ---- Step 5: build the next generation ---------------------------------
-    // Precondition: population_ is sorted best-first (so elites are at front).
+    //-------------------------------------
+    //Gradi novu generaciju: elitizam + crossover + mutacija
+    //-------------------------------------
     vector<Candidate> nextGeneration()
     {
         vector<Candidate> next;
         next.reserve(config.populationSize);
 
-        // Elitism: copy the best individuals unchanged so progress is never lost.
+      
         for (size_t i = 0; i < config.eliteCount; i++)
             next.push_back(population[i]);
 
         NN_Config nnConfig;
-        // Fill the rest with offspring.
+      
         uniform_real_distribution coin(0.0, 1.0);
         uniform_real_distribution mutationCheck(0.0, 1.0);
         uniform_int_distribution<size_t> pick(0, population.size() - 1);
@@ -218,7 +223,7 @@ private:
         while (next.size() < config.populationSize)
         {
             next.emplace_back(Candidate{NeuralNetwork(nnConfig, rngNN)});
-            // With probability crossoverRate recombine; otherwise clone parent 1.
+       
             if (coin(rng) < config.crossoverRate)
             {
                 const Candidate& p1 = tournamentSelect(pick);
@@ -233,7 +238,7 @@ private:
     }
 
     GA_Config config;
-    mt19937 rng;  // Mersenne Twister: fast, high quality, seedable
+    mt19937 rng; 
     mt19937 rngNN;
     vector<Candidate> population;
 };

@@ -14,8 +14,8 @@ struct NN_Config
 
 struct GA_Config
 {
-    size_t populationSize       = 2000;  // individuals per generation
-    size_t generations          = 999999;   // how long to evolve
+    size_t populationSize       = 20;  // individuals per generation
+    size_t generations          = 100;   // how long to evolve
     size_t tournamentSize       = 40;    // selection pressure (bigger = greedier)
     size_t eliteCount           = 60;    // best individuals copied unchanged
     double crossoverRate        = 0.9;  // probability a pair is recombined
@@ -25,16 +25,6 @@ struct GA_Config
     size_t reportEvery          = 1;   // print stats every N generations
     vector<uint32_t> levelSeeds = {1, 2, 3, 4, 5, 6, 7};
     
-    //
-    // vector<vector<double>> input = {
-    //     {0.0, 0.0, 0.0},
-    //     {1.0, 0.0, 2.0},
-    //     {2.0, 1.0, -4.0},
-    //     {-1.0, -2.0, 6.0},
-    //     {3.0, 2.0, 1.0}
-    // };
-    
-    // vector<vector<double>> target = {{0.0, 0.0}, {4.0, 0.0}, {-3.0, 0.0}, {10.0, -4.0}, {1.0, 5.5}};
 };
 
 
