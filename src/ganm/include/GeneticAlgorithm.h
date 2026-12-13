@@ -89,14 +89,14 @@ private:
                 int32_t step = 0;
                 while (model.isPlayerAlive() && step < maxKoraka + model.getPlayerScore() * 50)
                 {
-                    vector<float> zrake = model.castRays(24);
+                    vector<float> zrake = model.castRays(32);
                     vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
                     Input potez = first[i].neuralNetwork.forward(ulazi);
 
                     model.Update(0.05f, potez);
                     step++;
                 }
-                scores.push_back(model.getPlayerScore() - model.getTimePassed() * 0.5f);
+                scores.push_back(model.getPlayerScore() /*- model.getTimePassed() * 0.5f*/);
             }
             sort(scores.begin(), scores.end());
             first[i].fitness = scores.at(scores.size() / 2);
@@ -109,7 +109,7 @@ private:
     static void evaluateAll(vector<Candidate>& pop, const int maxKoraka, const vector<uint32_t>& seeds)
     {
         vector<unique_ptr<std::thread>> thr;
-        thr.resize(10);
+        thr.resize(20);
         const uint32_t todo = pop.size() / thr.size();
         for (uint32_t i = 0; i < thr.size(); i++)
             thr.at(i) = make_unique<std::thread>(evaluateRange, &pop.at(i * todo), todo, maxKoraka, seeds);

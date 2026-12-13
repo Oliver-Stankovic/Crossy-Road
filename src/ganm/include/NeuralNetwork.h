@@ -4,7 +4,7 @@
 #include <functional>
 
 #include "Configs.h"
-#include "ActivationFuncs.h"
+//#include "ActivationFuncs.h"
 #include "../../model/Input.hpp"
 
 using namespace std;
@@ -48,7 +48,7 @@ public:
                 for (size_t i = 0; i < config.architecture[layer - 1]; i++)
                     neuron.weights.push_back(initValue(rng));
                 neuron.bias = initValue(rng); //pocetni bias NIJE 0
-                neuron.activation = ReLU;
+                neuron.activation = config.activationFunction;
 
                 neurons.emplace_back(neuron);
             }
