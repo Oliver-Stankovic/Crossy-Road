@@ -2,7 +2,7 @@
 
 int main()
 {
-    CrossyRoadModel model(1234);
+    CrossyRoadModel model(12345);
     Game game(model);
     game.Start(true);
     while (game.isRunning())

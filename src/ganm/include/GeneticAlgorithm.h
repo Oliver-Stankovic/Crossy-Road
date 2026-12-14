@@ -2,17 +2,24 @@
 #include <iostream>
 #include <random>
 #include <algorithm>
+#include <csignal>
+#include <thread>
 
 #include "Configs.h"
 #include "Candidate.h"
+#include <SFML/System/Clock.hpp>
+#include <SFML/System/Time.hpp>
 #include "../../model/Input.hpp"
 #include "../../model/Model.hpp"
+#include "SFML/Window/Keyboard.hpp"
+
+volatile std::sig_atomic_t finish = 0;
 
 class GeneticAlgorithm
 {
 public: 
     GeneticAlgorithm(const GA_Config& config)
-        : config(config), rng(config.seed)
+        : config(config), rng(config.seed), rngNN(config.seed)
     {
         if (this->config.populationSize < 2)
             throw invalid_argument("populationSize must be >= 2");
@@ -22,28 +29,25 @@ public:
             throw invalid_argument("tournamentSize must be >= 1");
     }
 
-    Candidate run(CrossyRoadModel& model, const int maxKoraka)
+    Candidate run(const vector<uint32_t>& seeds, const int maxKoraka)
     {
         initialisePopulation();
-        evaluateAll(population, model, maxKoraka);
-        sortByFitness(population);
-        //best_ = population_.front();
-
-        for (size_t gen = 1; gen <= config.generations; gen++)
+        for (size_t gen = 0; gen <= config.generations; gen++)
         {
-            population = nextGeneration();
-            evaluateAll(population, model, maxKoraka);
+            if (finish)
+                break;
+            if (gen > 0)
+                population = nextGeneration();
+            evaluateAll(population, maxKoraka, seeds);
             sortByFitness(population);
-            // if (population_.front().fitness > best_.value().fitness)
-            //     best_ = population_.front();  
-            
+
             if (gen % config.reportEvery == 0) //Report every reportEvery generations
             {
-                cout << "Best candidate fitness for generation " << gen << " :" << population.front().fitness << endl;
+                cout << "[" << config.seed << "] Best candidate fitness for generation " << gen << " :" << population.front().fitness << endl;
                 double totalFitness = 0;
                 for (const Candidate& cand : population)
                     totalFitness += cand.fitness;
-                cout << "Average fitness for generation " << gen << " :" << totalFitness / config.populationSize << endl;
+                cout << "[" << config.seed << "] Average fitness for generation " << gen << " :" << totalFitness / config.populationSize << endl;
             }
         }
 
@@ -61,7 +65,34 @@ private:
             NN_Config config;
             config.seed = rng();
 
-            population.push_back(Candidate{config});
+            population.push_back(Candidate{NeuralNetwork(config, rngNN)});
+        }
+    }
+
+    static void evaluateRange(Candidate* first, const uint32_t count, const int maxKoraka, const vector<uint32_t>& seeds)
+    {
+        for (uint32_t i = 0; i < count; i++)
+        {
+            vector<float> scores;
+            float avg = 0;
+            for (const uint32_t seed : seeds)
+            {
+                CrossyRoadModel model(seed);
+                int32_t step = 0;
+                while (model.isPlayerAlive() && step < maxKoraka + model.getPlayerScore() * 50)
+                {
+                    vector<float> zrake = model.castRays(24);
+                    vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
+                    Input potez = first[i].neuralNetwork.forward(ulazi);
+
+                    model.Update(0.05f, potez);
+                    step++;
+                }
+                scores.push_back(model.getPlayerScore() - model.getTimePassed() * 0.05f);
+                avg += scores.back();
+            }
+            sort(scores.begin(), scores.end());
+            first[i].fitness = scores.at(scores.size() / 2) + avg / scores.size() * 1.f;
         }
     }
 
@@ -69,26 +100,17 @@ private:
     //Evaluira sve jedinke u populaciji na temelju odredene
     //funckije kvalitete
     //--------------------------------------------------
-    void evaluateAll(vector<Candidate>& pop, CrossyRoadModel& model, const int maxKoraka) const
+    static void evaluateAll(vector<Candidate>& pop, const int maxKoraka, const vector<uint32_t>& seeds)
     {
-        for (Candidate& cand : pop)
-        {
-            model.Reset(); //zelim da ovako radi
-            int korak = 0;
-            while (model.isPlayerAlive() && korak < maxKoraka)
-            {
-                vector<float> zrake = model.castRays(32);
-                vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
-                Input potez = cand.neuralnetwork.forward(ulazi); 
-
-                model.Update(0.016f, potez);
-                korak++;
-            }
-            // if (korak == maxKoraka) cand.fitness = 0; //pretpostavljam da se samo nije micao cijelo vrijeme
-            // else 
-            cand.fitness = model.getPlayerScore();
-        }
-}
+        evaluateRange(&pop.at(0), pop.size(), maxKoraka, seeds);
+        /*vector<unique_ptr<std::thread>> thr;
+        thr.resize(20);
+        const uint32_t todo = pop.size() / thr.size();
+        for (uint32_t i = 0; i < thr.size(); i++)
+            thr.at(i) = make_unique<std::thread>(evaluateRange, &pop.at(i * todo), todo, maxKoraka, seeds);
+        for (uint32_t i = 0; i < thr.size(); i++)
+            thr.at(i)->join();*/
+    }
 
     static void sortByFitness(vector<Candidate>& pop)
     {
@@ -101,9 +123,8 @@ private:
     //------------------------------------------------
     //Bira najboljeg od "tournamentSize" nasumicno izabranih kandidata
     //------------------------------------------------
-    const Candidate& tournamentSelect()
+    const Candidate& tournamentSelect(uniform_int_distribution<size_t>& pick)
     {
-        uniform_int_distribution<size_t> pick(0, population.size() - 1);
         const Candidate* winner = &population[pick(rng)];
         for (size_t i = 1; i < config.tournamentSize; i++)
         {
@@ -118,26 +139,40 @@ private:
     //Za svaki parametar u dijetetu baci novcic i na temelju toga odluci od kojeg
     //ce roditelja prekopirati parametar
     //----------------------------------------------
-    NeuralNetwork crossover(const NeuralNetwork& a, const NeuralNetwork& b)
+    NeuralNetwork crossOver(const NeuralNetwork& a, const NeuralNetwork& b, uniform_int_distribution<size_t>& coin)
     {
-        //NN_Config nnconfig;
-        const vector<double> aParams = a.getParameters();
-        const vector<double> bParams = b.getParameters();
+        NeuralNetwork child{NN_Config(), rngNN};
 
-        NeuralNetwork child {NN_Config()};
-        vector<double> child_params;
-
-        for (size_t i = 0; i < aParams.size(); i++) //svi imaju isti broj parametra
+        child.getLayers().resize(a.getLayersConst().size());
+        for (uint32_t i = 0; i < a.getLayersConst().size(); i++)
         {
-            uniform_int_distribution<size_t> coinflip(0, 1);
-            if (coinflip(rng) == 0)
-                child_params.push_back(aParams[i]);
-            else
-                child_params.push_back(bParams[i]);
-        }
+            child.getLayers().at(i).resize(a.getLayersConst().at(i).size());
+            for (uint32_t j = 0; j < a.getLayersConst().at(i).size(); j++)
+            {
+                const Neuron& neuronA = a.getLayersConst().at(i).at(j);
+                const Neuron& neuronB = b.getLayersConst().at(i).at(j);
 
-        child.setParameters(child_params);
+                child.getLayers().at(i).at(j).weights.resize(neuronA.weights.size());
+                for (uint32_t k = 0; k < neuronA.weights.size(); k++)
+                {
+                    if (coin(rng) == 0)
+                        child.getLayers().at(i).at(j).weights.at(k) = neuronA.weights.at(k);
+                    else
+                        child.getLayers().at(i).at(j).weights.at(k) = neuronB.weights.at(k);
+                }
+                if (coin(rng) == 0)
+                    child.getLayers().at(i).at(j).bias = neuronA.bias;
+                else
+                    child.getLayers().at(i).at(j).bias = neuronB.bias;
+            }
+        }
         return child;
+    }
+
+    void mutateOne(double& weight, bernoulli_distribution& shouldMutate, normal_distribution<double>& noise)
+    {
+        if (shouldMutate(rng))
+            weight += noise(rng);
     }
 
     //---------------------------------------------
@@ -145,23 +180,20 @@ private:
     //prema gore ako je checkval > (1 - vjerojatnosti mutacije) te 
     //prema dolje ako je checkval < vjerojatnosti mutacije
     //---------------------------------------------
-    void mutate(NeuralNetwork& network)
+    void mutate(NeuralNetwork& network, uniform_real_distribution<double>& mut)
     {
-        vector<double> params = network.getParameters();
+        bernoulli_distribution shouldMutate(config.mutationRate);
+        normal_distribution<double> noise(0.0, config.mutationSigma);
 
-        uniform_real_distribution mutationCheck(0.0, 1.0);
-
-        for (double& weight : params)
+        for (auto& layer : network.getLayers())
         {
-            double checkval = mutationCheck(rng);
-
-            if (checkval > (1 - config.mutationRate))
-                weight += weight * config.mutationSigma;
-            else if (checkval < config.mutationRate)
-                weight -= weight * config.mutationSigma;
+            for (Neuron& neuron : layer)
+            {
+                for (double& weight : neuron.weights)
+                    mutateOne(weight, shouldMutate, noise);
+                mutateOne(neuron.bias, shouldMutate, noise);
+            }
         }
-
-        network.setParameters(params);
     }
 
     // ---- Step 5: build the next generation ---------------------------------
@@ -175,25 +207,31 @@ private:
         for (size_t i = 0; i < config.eliteCount; i++)
             next.push_back(population[i]);
 
+        NN_Config nnConfig;
         // Fill the rest with offspring.
         uniform_real_distribution coin(0.0, 1.0);
+        uniform_real_distribution mutationCheck(0.0, 1.0);
+        uniform_int_distribution<size_t> pick(0, population.size() - 1);
+        uniform_int_distribution<size_t> coinFlip(0, 1);
         while (next.size() < config.populationSize)
         {
-            const Candidate& p1 = tournamentSelect();
-            const Candidate& p2 = tournamentSelect();
-
-            Candidate child {NN_Config()};
+            next.emplace_back(Candidate{NeuralNetwork(nnConfig, rngNN)});
             // With probability crossoverRate recombine; otherwise clone parent 1.
-            child.neuralnetwork = (coin(rng) < config.crossoverRate)
-                              ? crossover(p1.neuralnetwork, p2.neuralnetwork)
-                              : p1.neuralnetwork;
-            mutate(child.neuralnetwork);
-            next.push_back(move(child));
+            if (coin(rng) < config.crossoverRate)
+            {
+                const Candidate& p1 = tournamentSelect(pick);
+                const Candidate& p2 = tournamentSelect(pick);
+                next.back().neuralNetwork = crossOver(p1.neuralNetwork, p2.neuralNetwork, coinFlip);
+            }
+            else
+                next.back().neuralNetwork = tournamentSelect(pick).neuralNetwork;
+            mutate(next.back().neuralNetwork, mutationCheck);
         }
         return next;
     }
 
     GA_Config config;
     mt19937 rng;  // Mersenne Twister: fast, high quality, seedable
+    mt19937 rngNN;
     vector<Candidate> population;
 };
