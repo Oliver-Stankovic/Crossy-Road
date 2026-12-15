@@ -152,8 +152,9 @@ int main()
         Input nextMove = Input::None;
         if (model.isPlayerAlive())
         {
-            vector<float> zrake = model.castRays(24);
-            vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
+            //vector<float> zrake = model.castRays(24);
+            //vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
+            vector<double> ulazi = model.getNetworkInputs(24);
             nextMove = best->neuralNetwork.forward(ulazi);
         }
         model.Update(0.05f, nextMove);

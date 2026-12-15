@@ -91,7 +91,7 @@ public:
             rectDraw.setTexture(&bitmap);
             rectDraw.setSize(Vector2f(MAP_WIDTH, 1));
             rectDraw.setPosition(Vector2f(0, -model.getLastRowIndex() + (model.getRowCount() - i)));
-            window.draw(rectDraw, StencilMode(StencilComparison::Always, StencilUpdateOperation::Increment, 0x00, 0xFF));
+            window.draw(rectDraw, StencilMode{StencilComparison::Always, StencilUpdateOperation::Increment, 0x00, 0xFF});
         }
     }
 
@@ -140,7 +140,7 @@ public:
                     rectDraw.setPosition(pos);
                     rectDraw.setFillColor(Color::White);
                 }
-                window.draw(rectDraw, StencilMode(StencilComparison::Equal, StencilUpdateOperation::Keep, 0x01, 0xFF));
+                window.draw(rectDraw, StencilMode{StencilComparison::Equal, StencilUpdateOperation::Keep, 0x01, 0xFF});
             }
         }
         if (model.isPlayerAlive())

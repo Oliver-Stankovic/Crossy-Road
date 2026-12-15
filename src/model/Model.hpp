@@ -32,8 +32,13 @@ class CrossyRoadModel
     {
         rows.erase(rows.begin());
     }
-    float castRay(const Vector2f pos, const Vector2f dir) const
+    struct RayHit {
+        float distance;
+        float movement;
+    };
+    RayHit castRay(const Vector2f pos, const Vector2f dir) const
     {
+        
         float dist = 0;
         while (dist < 10)
         {
@@ -53,9 +58,20 @@ class CrossyRoadModel
                 const bool collides = currentPos.x >= obs.positionX && currentPos.x < obs.positionX + obs.sizeX;
                 switch (row.getType())
                 {
-                case RowType::Grass: case RowType::Road:
-                    if (collides)
-                        return dist;
+                case RowType::Grass: 
+                case RowType::Road:
+                    if (collides){
+                        if (row.getType() == RowType::Grass) return {dist, 0.f};
+
+                        const float carX = obs.positionX + obs.sizeX / 2.f; // sredina auta
+                        const float dx = carX - pos.x; // poz-desno, neg-lijevo
+                        const float trend = dx * row.getSpeed(); // poz-dalje, neg-bliže
+                        
+                        float movement = 0.f;
+                        if (trend < 0.f) movement = 1.f;
+                        else if (trend > 0.f) movement = -1.f;
+                        return {dist, movement};
+                    }
                     break;
                 case RowType::River:
                     if (collides)
@@ -64,9 +80,9 @@ class CrossyRoadModel
                 }
             }
             if (row.getType() == RowType::River && !anyCollides)
-                return dist;
+                return {dist, 0.f};
         }
-        return dist;
+        return {dist, 0.f};
     }
 public:
     CrossyRoadModel(const uint32_t seed)
@@ -146,9 +162,10 @@ public:
         }
         return false;
     }
-    vector<float> castRays(const int32_t rayCount)
+
+    vector<RayHit> castRayHits(const int32_t rayCount) const
     {
-        vector<float> result;
+        vector<RayHit> result;
         const float diff = 2 * 3.141592f / rayCount;
         for (int32_t i = 0; i < rayCount; i++)
         {
@@ -157,6 +174,20 @@ public:
             result.push_back(castRay(pos, dir));
         }
         return result;
+    }
+    vector<float> castRays (int rayCount) {
+        vector<float> distances;
+        for(RayHit hit : castRayHits(rayCount)) 
+            distances.push_back(hit.distance);
+        return distances;
+    }
+    vector<double> getNetworkInputs (int rayCount) const {
+        vector<double> inputs;
+        for (RayHit hit : castRayHits(rayCount)) {
+            inputs.push_back(hit.distance);
+            inputs.push_back(hit.movement);
+        }
+        return inputs;
     }
     void Update(const float deltaTime, const Input action)
     {
