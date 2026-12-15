@@ -178,18 +178,12 @@ int main()
     CrossyRoadModel model(seed);
     Game game(model);
     game.Start(false);
-    vector<double> lastRays;
     while (game.isRunning() && counter < maxSteps + model.getPlayerScore() * 50)
     {
         Input nextMove = Input::None;
         if (model.isPlayerAlive())
         {
-            vector<float> zrake = model.castRays(24);
-            vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
-            if (lastRays.empty())
-                lastRays = vector<double>(zrake.begin(), zrake.end());
-            ulazi.insert(ulazi.end(), lastRays.begin(), lastRays.end());
-            lastRays = vector<double>(zrake.begin(), zrake.end());
+            vector<double> ulazi = model.getNetworkInputs(24);
             nextMove = best->neuralNetwork.forward(ulazi);
         }
         model.Update(0.05f, nextMove);
