@@ -11,9 +11,7 @@
 #include <SFML/System/Time.hpp>
 #include "../../model/Input.hpp"
 #include "../../model/Model.hpp"
-#include "SFML/Window/Keyboard.hpp"
-
-volatile std::sig_atomic_t finish = 0;
+//#include "SFML/Window/Keyboard.hpp"
 
 volatile std::sig_atomic_t finish = 0;
 
@@ -35,15 +33,20 @@ public:
             throw invalid_argument("tournamentSize must be >= 1");
     }
 
-    Candidate run(const vector<uint32_t>& seeds, const int maxKoraka)
+    Candidate run(/*const vector<uint32_t>& seeds,*/ const int maxKoraka)
     {
         initialisePopulation();
+        vector<uint32_t> seeds = generateSeeds(config.seedsNumber);
         for (size_t gen = 0; gen <= config.generations; gen++)
         {
             if (finish)
                 break;
             if (gen > 0)
                 population = nextGeneration();
+            
+            if (gen % config.changeSeeds == 0)
+                seeds = generateSeeds(config.seedsNumber); //generiramo nove seed-ove svakih "changeseeds" generacija
+            
             evaluateAll(population, maxKoraka, seeds);
             sortByFitness(population);
 
@@ -61,6 +64,15 @@ public:
     }
 
 private:
+
+    vector<uint32_t> generateSeeds(size_t count)
+    {
+        vector<uint32_t> seeds;
+        seeds.reserve(count);
+        for (size_t i = 0; i < count; i++)
+            seeds.push_back(rng());
+        return seeds;
+    }
 
     // NOVO - stvaranje populacije sam zamijenila sa funkcijom koja svakoj mrezi daje seed
     void initialisePopulation()
@@ -89,14 +101,18 @@ private:
             {
                 CrossyRoadModel model(seed);
                 int32_t step = 0;
+                //vector<float> zrakestare(24, 0.f); //vector koji cuva zrake iz prethodnog koraka
                 while (model.isPlayerAlive() && step < maxKoraka + model.getPlayerScore() * 50)
                 {
                     vector<float> zrake = model.castRays(24);
                     vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
+                    //ulazi.insert(ulazi.end(), zrakestare.begin(), zrakestare.end());
                     Input potez = first[i].neuralNetwork.forward(ulazi);
 
                     model.Update(0.05f, potez);
                     step++;
+
+                    //zrakestare = zrake;
                 }
                 scores.push_back(model.getPlayerScore() - model.getTimePassed() * 0.05f);
                 avg += scores.back();
@@ -177,12 +193,6 @@ private:
             }
         }
         return child;
-    }
-
-    void mutateOne(double& weight, bernoulli_distribution& shouldMutate, normal_distribution<double>& noise)
-    {
-        if (shouldMutate(rng))
-            weight += noise(rng);
     }
 
     //---------------------------------------------
