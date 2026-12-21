@@ -13,7 +13,7 @@ int main() {
 
     const int maxKoraka = 100;
 
-    Candidate najbolji = algoritam.run(gaconfig.levelSeeds, maxKoraka);
+    Candidate najbolji = algoritam.run(/*gaconfig.levelSeeds,*/ maxKoraka);
 
     cout << "Number of candidates: " << gaconfig.populationSize << '\n';
     cout << "Best candidate fitness: " << najbolji.fitness << '\n';
