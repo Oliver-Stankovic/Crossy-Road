@@ -63,29 +63,29 @@ const array gaConfig = {
 };*/
 
 const array gaConfig = {
-    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.20, 0, 1, {1, 2, 3, 4, 5, 6, 7}}, // 50.1
-    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.20, 1, 1, {1, 2, 3, 4, 5, 6, 7}}, // 27.2
-    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.20, 2, 1, {1, 2, 3, 4, 5, 6, 7}}, // 29.1
-    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.20, 3, 1, {1, 2, 3, 4, 5, 6, 7}}, // 104.6
-    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.25, 4, 1, {1, 2, 3, 4, 5, 6, 7}}, // 25.9
-    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.25, 5, 1, {1, 2, 3, 4, 5, 6, 7}}, // 89.1
-    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.25, 6, 1, {1, 2, 3, 4, 5, 6, 7}}, // 27.5
-    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.25, 7, 1, {1, 2, 3, 4, 5, 6, 7}}, // 33.5
+    GA_Config{1000, 600, 8, 12, 0.85, 0.30, 0.20, 0, 1, 5, 50}, // 46.6045
+    GA_Config{1000, 600, 8, 12, 0.80, 0.30, 0.20, 1, 1, 5, 50}, // 64.4625
+    GA_Config{1000, 600, 8, 12, 0.85, 0.35, 0.20, 2, 1, 5, 50}, // 108.054
+    GA_Config{1000, 600, 8, 12, 0.80, 0.35, 0.20, 3, 1, 5, 50}, // 93.7425
+    GA_Config{1000, 600, 8, 12, 0.85, 0.30, 0.25, 4, 1, 5, 50}, // 18.354
+    GA_Config{1000, 600, 8, 12, 0.80, 0.30, 0.25, 5, 1, 5, 50}, // 59.934
+    GA_Config{1000, 600, 8, 12, 0.85, 0.35, 0.25, 6, 1, 5, 50}, // 35.766
+    GA_Config{1000, 600, 8, 12, 0.80, 0.35, 0.25, 7, 1, 5, 50}, // 43.4625
 
-    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.20, 8, 1, {1, 2, 3, 4, 5, 6, 7}}, // 24.2
-    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.20, 9, 1, {1, 2, 3, 4, 5, 6, 7}}, // 70.9
-    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.20, 10, 1, {1, 2, 3, 4, 5, 6, 7}}, // 18.6
-    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.20, 11, 1, {1, 2, 3, 4, 5, 6, 7}}, // 81.3
-    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.25, 12, 1, {1, 2, 3, 4, 5, 6, 7}}, // 89.3
-    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.25, 13, 1, {1, 2, 3, 4, 5, 6, 7}}, // 93.7
-    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.25, 14, 1, {1, 2, 3, 4, 5, 6, 7}}, // 126.2
-    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.25, 15, 1, {1, 2, 3, 4, 5, 6, 7}}, // 40.4
+    GA_Config{1000, 600, 8, 12, 0.85, 0.30, 0.20, 8, 1, 5, 50}, // 27.144
+    GA_Config{1000, 600, 8, 12, 0.80, 0.30, 0.20, 9, 1, 5, 50}, // 61.2885
+    GA_Config{1000, 600, 8, 12, 0.85, 0.35, 0.20, 10, 1, 5, 50}, // 8.2725
+    GA_Config{1000, 600, 8, 12, 0.80, 0.35, 0.20, 11, 1, 5, 50}, // 97.128
+    GA_Config{1000, 600, 8, 12, 0.85, 0.30, 0.25, 12, 1, 5, 50}, // 16.557
+    GA_Config{1000, 600, 8, 12, 0.80, 0.30, 0.25, 13, 1, 5, 50}, // 75.199
+    GA_Config{1000, 600, 8, 12, 0.85, 0.35, 0.25, 14, 1, 5, 50}, // 13.067
+    GA_Config{1000, 600, 8, 12, 0.80, 0.35, 0.25, 15, 1, 5, 50}, // 48.0935
 };
 
 void Train(const int32_t ID, const int32_t maxSteps)
 {
     GeneticAlgorithm algoritam(gaConfig.at(ID));
-    results.at(ID) = make_unique<Candidate>(algoritam.run(gaConfig.at(ID).levelSeeds, maxSteps));
+    results.at(ID) = make_unique<Candidate>(algoritam.run(maxSteps));
 }
 
 static void sigint(int)
@@ -104,12 +104,18 @@ int main()
     if (train)
     {
         std::signal(SIGINT, sigint);
+
+        //Create a separate thread for each GA config mentioned above to test in parallel
         vector<unique_ptr<std::thread>> thr;
         thr.resize(totalThreads);
         for (uint32_t i = 0; i < thr.size(); i++)
             thr.at(i) = make_unique<std::thread>(Train, i, maxSteps);
         for (uint32_t i = 0; i < thr.size(); i++)
             thr.at(i)->join();
+        for (uint32_t i = 0; i < thr.size(); i++)
+            cout << "Seed " << gaConfig.at(i).seed << " fitness: " << results.at(i)->fitness << endl;
+
+        //Determine best fitness out of all setting tests
         uint32_t bestID = 0;
         for (uint32_t i = 1; i < thr.size(); i++)
             if (results.at(i)->fitness > results.at(bestID)->fitness)
@@ -119,6 +125,8 @@ int main()
         cout << "Best candidate fitness: " << best->fitness << endl;
 
         cout << "Best candidate weights: ";
+
+        //Save weights as a base64 string
         string data;
         const auto& layers = best->neuralNetwork.getLayers();
         AppendData(data, static_cast<uint32_t>(layers.size()));
@@ -144,6 +152,8 @@ int main()
         uint32_t offset = 0;
         cin >> in;
         Base64::Decode(in, out);
+
+        //Create a new candidate using an exported base64 string as input
         best = make_unique<Candidate>();
         auto& layers = best->neuralNetwork.getLayers();
         layers.resize(ReadData<uint32_t>(out, offset));
