@@ -37,7 +37,7 @@ public:
     // neurone slazemo u slojeve (skriveni i izlazni)
     NeuralNetwork(const NN_Config& config, mt19937& rng)
     {
-        // rng.seed(config.seed);
+        rng.seed(config.seed);
         uniform_real_distribution initValue(config.lowerInit, config.upperInit);
         for (size_t layer = 1; layer < config.architecture.size(); layer++)
         {

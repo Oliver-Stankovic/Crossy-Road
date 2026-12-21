@@ -11,7 +11,9 @@
 #include <SFML/System/Time.hpp>
 #include "../../model/Input.hpp"
 #include "../../model/Model.hpp"
-//#include "SFML/Window/Keyboard.hpp"
+#include "SFML/Window/Keyboard.hpp"
+
+volatile std::sig_atomic_t finish = 0;
 
 volatile std::sig_atomic_t finish = 0;
 
@@ -36,7 +38,6 @@ public:
     Candidate run(const vector<uint32_t>& seeds, const int maxKoraka)
     {
         initialisePopulation();
-        std::signal(SIGINT, sigint);
         for (size_t gen = 0; gen <= config.generations; gen++)
         {
             if (finish)
@@ -48,11 +49,11 @@ public:
 
             if (gen % config.reportEvery == 0) //Report every reportEvery generations
             {
-                cout << "Best candidate fitness for generation " << gen << " :" << population.front().fitness << endl;
+                cout << "[" << config.seed << "] Best candidate fitness for generation " << gen << " :" << population.front().fitness << endl;
                 double totalFitness = 0;
                 for (const Candidate& cand : population)
                     totalFitness += cand.fitness;
-                cout << "Average fitness for generation " << gen << " :" << totalFitness / config.populationSize << endl;
+                cout << "[" << config.seed << "] Average fitness for generation " << gen << " :" << totalFitness / config.populationSize << endl;
             }
         }
 
@@ -83,38 +84,42 @@ private:
         for (uint32_t i = 0; i < count; i++)
         {
             vector<float> scores;
+            float avg = 0;
             for (const uint32_t seed : seeds)
             {
                 CrossyRoadModel model(seed);
                 int32_t step = 0;
                 while (model.isPlayerAlive() && step < maxKoraka + model.getPlayerScore() * 50)
                 {
-                    vector<float> zrake = model.castRays(32);
+                    vector<float> zrake = model.castRays(24);
                     vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
                     Input potez = first[i].neuralNetwork.forward(ulazi);
 
                     model.Update(0.05f, potez);
                     step++;
                 }
-                scores.push_back(model.getPlayerScore() /*- model.getTimePassed() * 0.5f*/);
+                scores.push_back(model.getPlayerScore() - model.getTimePassed() * 0.05f);
+                avg += scores.back();
             }
             sort(scores.begin(), scores.end());
-            first[i].fitness = scores.at(scores.size() / 2);
+            first[i].fitness = scores.at(scores.size() / 2) + avg / scores.size() * 1.f;
         }
     }
 
     //--------------------------------------------------
-    //Raspodjeluje populaciju na dretve i poziva evaluateRange za svaku dretvu
+    //Evaluira sve jedinke u populaciji na temelju odredene
+    //funckije kvalitete
     //--------------------------------------------------
     static void evaluateAll(vector<Candidate>& pop, const int maxKoraka, const vector<uint32_t>& seeds)
     {
-        vector<unique_ptr<std::thread>> thr;
+        evaluateRange(&pop.at(0), pop.size(), maxKoraka, seeds);
+        /*vector<unique_ptr<std::thread>> thr;
         thr.resize(20);
         const uint32_t todo = pop.size() / thr.size();
         for (uint32_t i = 0; i < thr.size(); i++)
             thr.at(i) = make_unique<std::thread>(evaluateRange, &pop.at(i * todo), todo, maxKoraka, seeds);
         for (uint32_t i = 0; i < thr.size(); i++)
-            thr.at(i)->join();
+            thr.at(i)->join();*/
     }
 
     static void sortByFitness(vector<Candidate>& pop)
@@ -172,6 +177,12 @@ private:
             }
         }
         return child;
+    }
+
+    void mutateOne(double& weight, bernoulli_distribution& shouldMutate, normal_distribution<double>& noise)
+    {
+        if (shouldMutate(rng))
+            weight += noise(rng);
     }
 
     //---------------------------------------------
