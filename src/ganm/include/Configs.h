@@ -2,6 +2,8 @@
 #include <vector>
 #include <cstdint>
 
+#include "ActivationFuncs.h"
+
 using namespace std;
 
 struct NN_Config
@@ -34,7 +36,6 @@ struct GA_Config
     //     {3.0, 2.0, 1.0}
     // };
     
-    // vector<vector<double>> target = {{0.0, 0.0}, {4.0, 0.0}, {-3.0, 0.0}, {10.0, -4.0}, {1.0, 5.5}};
 };
 
 
