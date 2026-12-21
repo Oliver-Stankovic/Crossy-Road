@@ -66,7 +66,7 @@ class CrossyRoadModel
             if (row.getType() == RowType::River && !anyCollides)
                 return dist;
         }
-        return dist / 10.f;
+        return dist;
     }
 public:
     CrossyRoadModel(const uint32_t seed)

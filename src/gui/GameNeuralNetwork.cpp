@@ -41,6 +41,7 @@ array<unique_ptr<Candidate>, totalThreads> results;
 //     GA_Config{5000, 200, 40, 60, 0.85, 0.3, 0.3, 15, 1, {1, 2, 3, 4, 5, 6, 7}}, // 39.2
 // };
 
+/*
 const array gaConfig = {
     GA_Config{5000, 200, 40, 60, 0.85, 0.30, 0.20, 0, 1, {1, 2, 3, 4, 5, 6, 7}}, // 50.1
     GA_Config{5000, 200, 40, 60, 0.80, 0.30, 0.20, 1, 1, {1, 2, 3, 4, 5, 6, 7}}, // 27.2
@@ -59,6 +60,26 @@ const array gaConfig = {
     GA_Config{5000, 200, 40, 60, 0.80, 0.30, 0.25, 13, 1, {1, 2, 3, 4, 5, 6, 7}}, // 93.7
     GA_Config{5000, 200, 40, 60, 0.85, 0.35, 0.25, 14, 1, {1, 2, 3, 4, 5, 6, 7}}, // 126.2
     GA_Config{5000, 200, 40, 60, 0.80, 0.35, 0.25, 15, 1, {1, 2, 3, 4, 5, 6, 7}}, // 40.4
+};*/
+
+const array gaConfig = {
+    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.20, 0, 1, {1, 2, 3, 4, 5, 6, 7}}, // 50.1
+    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.20, 1, 1, {1, 2, 3, 4, 5, 6, 7}}, // 27.2
+    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.20, 2, 1, {1, 2, 3, 4, 5, 6, 7}}, // 29.1
+    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.20, 3, 1, {1, 2, 3, 4, 5, 6, 7}}, // 104.6
+    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.25, 4, 1, {1, 2, 3, 4, 5, 6, 7}}, // 25.9
+    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.25, 5, 1, {1, 2, 3, 4, 5, 6, 7}}, // 89.1
+    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.25, 6, 1, {1, 2, 3, 4, 5, 6, 7}}, // 27.5
+    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.25, 7, 1, {1, 2, 3, 4, 5, 6, 7}}, // 33.5
+
+    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.20, 8, 1, {1, 2, 3, 4, 5, 6, 7}}, // 24.2
+    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.20, 9, 1, {1, 2, 3, 4, 5, 6, 7}}, // 70.9
+    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.20, 10, 1, {1, 2, 3, 4, 5, 6, 7}}, // 18.6
+    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.20, 11, 1, {1, 2, 3, 4, 5, 6, 7}}, // 81.3
+    GA_Config{5000, 400, 40, 60, 0.85, 0.30, 0.25, 12, 1, {1, 2, 3, 4, 5, 6, 7}}, // 89.3
+    GA_Config{5000, 400, 40, 60, 0.80, 0.30, 0.25, 13, 1, {1, 2, 3, 4, 5, 6, 7}}, // 93.7
+    GA_Config{5000, 400, 40, 60, 0.85, 0.35, 0.25, 14, 1, {1, 2, 3, 4, 5, 6, 7}}, // 126.2
+    GA_Config{5000, 400, 40, 60, 0.80, 0.35, 0.25, 15, 1, {1, 2, 3, 4, 5, 6, 7}}, // 40.4
 };
 
 void Train(const int32_t ID, const int32_t maxSteps)
@@ -147,6 +168,7 @@ int main()
     CrossyRoadModel model(seed);
     Game game(model);
     game.Start(false);
+    vector<double> lastRays;
     while (game.isRunning() && counter < maxSteps + model.getPlayerScore() * 50)
     {
         Input nextMove = Input::None;
@@ -154,6 +176,10 @@ int main()
         {
             vector<float> zrake = model.castRays(24);
             vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
+            if (lastRays.empty())
+                lastRays = vector<double>(zrake.begin(), zrake.end());
+            ulazi.insert(ulazi.end(), lastRays.begin(), lastRays.end());
+            lastRays = vector<double>(zrake.begin(), zrake.end());
             nextMove = best->neuralNetwork.forward(ulazi);
         }
         model.Update(0.05f, nextMove);
