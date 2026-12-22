@@ -8,7 +8,7 @@ using namespace std;
 
 struct NN_Config
 {
-    vector<size_t> architecture = {48, 6, 6, 6, 5};
+    vector<size_t> architecture = {48, 12, 8, 6, 5};
     uint32_t seed               = 42;
     double lowerInit            = 0.0;
     double upperInit            = 1.0;

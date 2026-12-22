@@ -55,7 +55,10 @@ public:
                 cout << "[" << config.seed << "] Average fitness for generation " << gen << " :" << totalFitness / config.populationSize << endl;
             }
         }
-
+        cout << "[" << config.seed << "] Last trained on seeds: ";
+        for (const uint32_t seed : seeds)
+            cout << seed << ", ";
+        cout << endl;
         return population.front();
     }
 
