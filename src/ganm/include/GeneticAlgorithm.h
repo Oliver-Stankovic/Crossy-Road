@@ -97,15 +97,9 @@ private:
             {
                 CrossyRoadModel model(seed);
                 int32_t step = 0;
-                vector<double> lastRays;
                 while (model.isPlayerAlive() && step < maxKoraka + model.getPlayerScore() * 50)
                 {
-                    vector<float> zrake = model.castRays(24);
-                    vector<double> ulazi = vector<double>(zrake.begin(), zrake.end());
-                    if (lastRays.empty())
-                        lastRays = vector<double>(zrake.begin(), zrake.end());
-                    ulazi.insert(ulazi.end(), lastRays.begin(), lastRays.end());
-                    lastRays = vector<double>(zrake.begin(), zrake.end());
+                    vector<double> ulazi = model.getNetworkInputs(24);
                     Input potez = first[i].neuralNetwork.forward(ulazi);
 
                     model.Update(0.05f, potez);
